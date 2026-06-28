@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Leaderboard</title>
+  <style>
+    body {
+      font-family: 'Amiri', serif;
+       background: #fdf6e3;
+      color: #333;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem;
+    }
+    h1 {
+      color: #8c7b3e;
+      margin-bottom: 1rem;
+    }
+    table {
+      width: 90%;
+      max-width: 600px;
+      border-collapse: collapse;
+      margin-bottom: 2rem;
+    }
+    th, td {
+      border: 2px solid #cba135;
+      padding: 0.8rem;
+      text-align: center;
+    }
+    th {
+      background: #cba135;
+      color: white;
+    }
+    tr:nth-child(even) {
+      background: #fefcf3;
+    }
+    button {
+      padding: 0.8rem;
+      background: #cba135;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin: 5px;
+    }
+    #authButtons {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>Quran Reading Hours Leaderboard</h1>
+
+  <div id="authButtons">
+    <button id="signInBtn">Sign In</button>
+    <button id="signOutBtn" style="display: none;">Sign Out</button>
+  </div>
+
+  <table id="leaderboardTable">
+    <thead>
+      <tr>
+        <th>Rank</th>
+        <th>User</th>
+        <th>Total Hours</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <button onclick="window.location.href='index.html'">Back to Home</button>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js';
+    import { getFirestore, collection, getDocs } from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js';
+    import { getAuth, signInWithPopup, GoogleAuthProvider, signOut } from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js';
+
+    // Firebase Configuration
+    const firebaseConfig = {
+      apiKey: "AIzaSyC_8wLhVKnKg2uq7UzKZ3-u6Owo6UpwBo4",
+      authDomain: "qurannnnii.firebaseapp.com",
+      projectId: "qurannnnii",
+      storageBucket: "qurannnnii.appspot.com",
+      messagingSenderId: "251391762585",
+      appId: "1:251391762585:web:980d68284d26301249d808",
+      measurementId: "G-C9Q4TZYPPW"
+    };
+
+    // Initialize Firebase
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth();
+
+    // Ramadan Date Range
+    const RAMADAN_START = new Date("2024-03-11").getTime();
+    const RAMADAN_END = new Date("2024-04-09").getTime();
+
+    let isSignedIn = false;
+
+    function formatTime(totalHours) {
+      const totalMinutes = Math.round(totalHours * 60);
+      const hours = Math.floor(totalMinutes / 60);
+      const minutes = totalMinutes % 60;
+      return `${hours} hrs ${minutes} mins`;
+    }
+
+    async function loadLeaderboard() {
+      try {
+        const tbody = document.querySelector('#leaderboardTable tbody');
+        tbody.innerHTML = '<tr><td colspan="3">Loading...</td></tr>';
+
+        const usersRef = collection(db, 'users');
+        const querySnapshot = await getDocs(usersRef);
+
+        let users = [];
+
+        querySnapshot.forEach((docSnap) => {
+          const data = docSnap.data();
+          const lastLogin = parseInt(data.lastLogin) || 0;
+          const totalTime = parseFloat(data.totalTime) || 0;
+          const username = data.username || docSnap.id;
+
+          // If signed in, show all users. If not signed in, filter by Ramadan.
+          if (isSignedIn || (lastLogin >= RAMADAN_START && lastLogin <= RAMADAN_END)) {
+            users.push({ username, totalTime });
+          }
+        });
+
+        if (users.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="3">No users found.</td></tr>';
+          return;
+        }
+
+        users.sort((a, b) => b.totalTime - a.totalTime);
+
+        tbody.innerHTML = '';
+        users.forEach((user, index) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${index + 1}</td>
+            <td>${user.username}</td>
+            <td>${formatTime(user.totalTime)}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      } catch (error) {
+        console.error('Error loading leaderboard:', error);
+        document.querySelector('#leaderboardTable tbody').innerHTML =
+          '<tr><td colspan="3">Error loading leaderboard.</td></tr>';
+      }
+    }
+
+    // Authentication
+    const provider = new GoogleAuthProvider();
+    const signInBtn = document.getElementById('signInBtn');
+    const signOutBtn = document.getElementById('signOutBtn');
+
+    signInBtn.addEventListener('click', async () => {
+      try {
+        await signInWithPopup(auth, provider);
+        isSignedIn = true;
+        signInBtn.style.display = 'none';
+        signOutBtn.style.display = 'block';
+        loadLeaderboard(); // Reload the leaderboard to show all users
+      } catch (error) {
+        console.error("Sign-in error:", error);
+      }
+    });
+
+    signOutBtn.addEventListener('click', async () => {
+      try {
+        await signOut(auth);
+        isSignedIn = false;
+        signInBtn.style.display = 'block';
+        signOutBtn.style.display = 'none';
+        loadLeaderboard(); // Reload the leaderboard to filter by Ramadan
+      } catch (error) {
+        console.error("Sign-out error:", error);
+      }
+    });
+
+    // Check if user is already signed in
+    auth.onAuthStateChanged(user => {
+      if (user) {
+        isSignedIn = true;
+        signInBtn.style.display = 'none';
+        signOutBtn.style.display = 'block';
+      } else {
+        isSignedIn = false;
+        signInBtn.style.display = 'block';
+        signOutBtn.style.display = 'none';
+      }
+      loadLeaderboard();
+    });
+  </script>
+</body>
+</html>

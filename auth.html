@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login / Sign Up</title>
+  <style>
+    body {
+      font-family: 'Amiri', serif;
+      background: #fdf6e3;
+      color: #333;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      justify-content: center;
+      margin: 0;
+      padding: 1rem;
+    }
+    form {
+      border: 2px solid #cba135;
+      padding: 1rem;
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      margin: 1rem;
+      width: 300px;
+    }
+    input, button {
+      width: 100%;
+      padding: 0.8rem;
+      margin: 0.5rem 0;
+      font-size: 1rem;
+      border: 2px solid #cba135;
+      border-radius: 8px;
+      background: #f9f4e7;
+    }
+    button {
+      background: #cba135;
+      color: white;
+      cursor: pointer;
+    }
+    .toggle {
+      margin-top: 1rem;
+      text-align: center;
+    }
+    .toggle a {
+      color: #cba135;
+      text-decoration: none;
+    }
+    h1 {
+      color: #8c7b3e;
+    }
+    #loginMessage, #signUpMessage {
+      color: red;
+      min-height: 1.2em;
+    }
+  </style>
+</head>
+<body>
+  <h1>Login / Sign Up</h1>
+  <div id="authContainer">
+    <!-- Login Form -->
+    <div id="loginForm">
+      <h2>Login</h2>
+      <input type="text" id="loginEmail" placeholder="Email" />
+      <input type="password" id="loginPassword" placeholder="Password" />
+      <button id="loginButton">Login</button>
+      <div id="loginMessage"></div>
+      <div class="toggle">
+        Don't have an account? <a href="#" id="showSignUp">Sign Up</a>
+      </div>
+    </div>
+
+    <!-- Sign Up Form -->
+    <div id="signUpForm" style="display:none;">
+      <h2>Sign Up</h2>
+      <!-- NEW: Username field -->
+      <input type="text" id="signUpUsername" placeholder="Username" />
+      <input type="text" id="signUpEmail" placeholder="Email" />
+      <input type="password" id="signUpPassword" placeholder="Password" />
+      <button id="signUpButton">Sign Up</button>
+      <div id="signUpMessage"></div>
+      <div class="toggle">
+        Already have an account? <a href="#" id="showLogin">Login</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase & Auth Scripts -->
+  <script type="module">
+    // Firebase imports
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js';
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js';
+    import { getFirestore, doc, setDoc } from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js';
+
+    // ===== Firebase Configuration =====
+    const firebaseConfig = {
+      apiKey: "AIzaSyC_8wLhVKnKg2uq7UzKZ3-u6Owo6UpwBo4",
+      authDomain: "qurannnnii.firebaseapp.com",
+      projectId: "qurannnnii",
+      storageBucket: "qurannnnii.appspot.com",
+      messagingSenderId: "251391762585",
+      appId: "1:251391762585:web:980d68284d26301249d808",
+      measurementId: "G-C9Q4TZYPPW"
+    };
+
+    // Initialize Firebase
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // Form elements
+    const loginForm = document.getElementById('loginForm');
+    const signUpForm = document.getElementById('signUpForm');
+    const showSignUp = document.getElementById('showSignUp');
+    const showLogin = document.getElementById('showLogin');
+
+    const loginEmail = document.getElementById('loginEmail');
+    const loginPassword = document.getElementById('loginPassword');
+    const loginButton = document.getElementById('loginButton');
+    const loginMessage = document.getElementById('loginMessage');
+
+    // NEW: username input
+    const signUpUsername = document.getElementById('signUpUsername');
+    const signUpEmail = document.getElementById('signUpEmail');
+    const signUpPassword = document.getElementById('signUpPassword');
+    const signUpButton = document.getElementById('signUpButton');
+    const signUpMessage = document.getElementById('signUpMessage');
+
+    // Toggle between login and sign up forms
+    showSignUp.addEventListener('click', (e) => {
+      e.preventDefault();
+      loginForm.style.display = 'none';
+      signUpForm.style.display = 'block';
+    });
+    showLogin.addEventListener('click', (e) => {
+      e.preventDefault();
+      signUpForm.style.display = 'none';
+      loginForm.style.display = 'block';
+    });
+
+    // Login
+    loginButton.addEventListener('click', async () => {
+      const email = loginEmail.value.trim();
+      const password = loginPassword.value.trim();
+      if (!email || !password) {
+        loginMessage.textContent = 'Please enter both email and password.';
+        return;
+      }
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+        // On success, redirect
+        window.location.href = 'index.html';
+      } catch (error) {
+        console.error('Login error:', error);
+        loginMessage.textContent = 'Firebase: ' + error.message;
+      }
+    });
+
+    // Sign Up
+    signUpButton.addEventListener('click', async () => {
+      const username = signUpUsername.value.trim();
+      const email = signUpEmail.value.trim();
+      const password = signUpPassword.value.trim();
+
+      if (!username || !email || !password) {
+        signUpMessage.textContent = 'Please enter a username, email, and password.';
+        return;
+      }
+      try {
+        // Create user in Firebase Auth
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+
+        // Store the username in Firestore under the user's UID
+        await setDoc(doc(db, 'users', user.uid), {
+          username: username,
+          email: email,
+          streak: 0,
+          totalTime: 0,
+          lastLogin: Date.now()
+        }, { merge: true });
+
+        // On success, redirect
+        window.location.href = 'index.html';
+      } catch (error) {
+        console.error('Sign up error:', error);
+        signUpMessage.textContent = 'Firebase: ' + error.message;
+      }
+    });
+
+    // If user is already logged in, redirect to index.html
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        window.location.href = 'index.html';
+      }
+    });
+  </script>
+</body>
+</html>

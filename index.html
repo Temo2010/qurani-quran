@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/x-icon" href="https://cdn.glitch.global/461a2231-13d7-487b-abc4-beb91514a66f/qqqq-removebg-preview.png">
+  <title>Qurani</title>
+  <style>
+    body {
+      font-family: 'Amiri', serif;
+      line-height: 1.8;
+      margin: 0;
+      padding: 0;
+      background: #fdf6e3;
+      color: #333;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+    header, main, footer {
+      width: 90%;
+      max-width: 800px;
+      margin: 1rem auto;
+      text-align: center;
+    }
+    header h1 {
+      color: #8c7b3e;
+      margin-bottom: 1rem;
+    }
+    header input, header button, header select {
+      padding: 0.8rem;
+      font-size: 1rem;
+      border: 2px solid #cba135;
+      border-radius: 8px;
+      background: #f9f4e7;
+      margin: 0.5rem;
+    }
+    #authLink a {
+      text-decoration: none;
+      color: #cba135;
+      font-weight: bold;
+    }
+    #userStats {
+      margin-bottom: 1rem;
+      display: none;
+      color: #8c7b3e;
+    }
+    #endChallenge {
+      display: none;
+      padding: 0.8rem;
+      background: #cba135;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin: 0.5rem;
+    }
+    main {
+      background: white;
+      border: 5px solid #cba135;
+      padding: 1rem;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+    #prayerTimesContainer {
+      margin-top: 2rem;
+      padding: 1rem;
+      background: #fefcf3;
+      border: 2px solid #cba135;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+    #prayerTimes {
+      list-style: none;
+      padding: 0;
+    }
+    footer {
+      background: #8c7b3e;
+      color: white;
+      padding: 0.5rem;
+      font-size: 0.8rem;
+    }
+    #suggestionList {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      position: absolute;
+      background: #fff;
+      max-height: 200px;
+      overflow-y: auto;
+      border: 1px solid #cba135;
+      display: none;
+      width: 80%;
+      max-width: 300px;
+      z-index: 10;
+    }
+    #surahContent h2 {
+      color: #cba135;
+      margin: 1rem 0;
+    }
+    #ayahsContainer, #translationContainer {
+      background: #fefcf3;
+      padding: 1rem;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      margin-bottom: 1rem;
+    }
+    .ayah {
+      margin-bottom: 1.5rem;
+    }
+    .ayah p {
+      font-size: 1.2rem;
+      color: #333;
+    }
+    .translation {
+      font-size: 1.2rem;
+      color: #555;
+      margin: 1rem 0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>QURANI</h1>
+    <p>سبحان الله و بحمدة سبحان الله العظيم</p>
+        Made By Motaem Tayseer  متيم تيسير<br>
+    <a href="https://www.instagram.com/temo.exe_/?__pwa=1#" target="_blank" rel="noopener noreferrer">Instagram</a>
+    <!-- Auth Link (shown if no user is logged in) -->
+    <div id="authLink">
+      <a href="auth.html">Login / Sign Up</a>
+    </div>
+    <!-- User Stats -->
+    <div id="userStats">
+      <p>Login Streak: <span id="loginStreak">0</span> days</p>
+   
+   
+    </div>
+    <!-- Special Ramadan Challenge Button -->
+    <button id="endChallenge">End the Ramadan Challenge</button>
+    
+    <!-- Quran Search & Navigation Elements -->
+    <input type="text" id="searchBar" placeholder="Search Surah (e.g., Al-Fatiha or 1)" aria-label="Search Surah or Ayah">
+    <ul id="suggestionList"></ul>
+    <select id="surahSelect" aria-label="Select a Surah">
+      <option value="" disabled selected>Select a Surah</option>
+    </select>
+    <input type="number" id="ayahSearch" placeholder="Enter Ayah number (optional)" min="1" aria-label="Enter Ayah number">
+    <div id="buttonContainer">
+      <button id="searchAyah">Search</button>
+      <button id="playFullSurah">Play Full Surah</button>
+      <button id="translateSurah">Translate Surah</button>
+      <button id="scrollToTranslation">Scroll to Translation</button>
+     
+      <button id="redirectButton" onclick="window.location.href='seb7a.html'">Counter</button>
+    </div>
+    <div id="google_translate_element"></div>
+  </header>
+  
+  <main>
+    <div id="surahContent">
+      <h2>Surah Title</h2>
+      <div id="ayahsContainer">Select a Surah or search for an Ayah.</div>
+    </div>
+    <div id="translationContainer">
+      <h3>Translation</h3>
+      <div id="translationContent">Translations will appear here.</div>
+    </div>
+  </main>
+  
+  <div id="prayerTimesContainer">
+    <h3>Prayer Times</h3>
+    <ul id="prayerTimes">Fetching prayer times...</ul>
+  </div>
+  
+
+  
+  
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js';
+    import { getAnalytics } from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-analytics.js';
+    import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js';
+    import { getFirestore, doc, setDoc, getDoc, updateDoc, increment, collection, getDocs } from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js';
+    
+  
+    const firebaseConfig = {
+      apiKey: "AIzaSyC_8wLhVKnKg2uq7UzKZ3-u6Owo6UpwBo4",
+      authDomain: "qurannnnii.firebaseapp.com",
+      projectId: "qurannnnii",
+      storageBucket: "qurannnnii.appspot.com",
+      messagingSenderId: "251391762585",
+      appId: "1:251391762585:web:980d68284d26301249d808",
+      measurementId: "G-C9Q4TZYPPW"
+    };
+
+    // Initialize Firebase
+    const app = initializeApp(firebaseConfig);
+    const analytics = getAnalytics(app);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // UI Elements
+    const authLink = document.getElementById('authLink');
+    const userStats = document.getElementById('userStats');
+    const loginStreakEl = document.getElementById('loginStreak');
+    const totalHoursEl = document.getElementById('totalHours');
+    const endChallengeButton = document.getElementById('endChallenge');
+
+    let sessionStartTime = null;
+
+    // Helper: Calculate days between two dates
+    function daysBetween(date1, date2) {
+      const oneDay = 24 * 60 * 60 * 1000;
+      return Math.round((date2 - date1) / oneDay);
+    }
+
+    async function trackLogin(user) {
+      const userRef = doc(db, 'users', user.uid);
+      const docSnap = await getDoc(userRef);
+      let streak = 1;
+      const now = Date.now();
+      if (docSnap.exists()) {
+        const data = docSnap.data();
+        const lastLogin = data.lastLogin || now;
+        const lastLoginDay = new Date(lastLogin).setHours(0, 0, 0, 0);
+        const today = new Date(now).setHours(0, 0, 0, 0);
+        const diffDays = daysBetween(lastLoginDay, today);
+        if (diffDays === 1) {
+          streak = data.streak + 1;
+        } else if (diffDays > 1) {
+          streak = 1;
+        } else {
+          streak = data.streak;
+        }
+      }
+     
+      let updateData = { streak: streak, totalTime: 0, lastLogin: now, email: user.email || '' };
+      if (user.email && user.email.toLowerCase().includes('temo')) {
+        updateData.username = "MOTAEM";
+        endChallengeButton.style.display = 'block';
+      }
+      await setDoc(userRef, updateData, { merge: true });
+      
+    
+      loginStreakEl.textContent = streak;
+      userStats.style.display = 'block';
+      sessionStartTime = now;
+    }
+
+ 
+    async function endChallenge() {
+      const usersRef = collection(db, 'users');
+      const querySnapshot = await getDocs(usersRef);
+      let users = [];
+      querySnapshot.forEach((docSnap) => {
+        users.push(docSnap.data());
+      });
+      // Sort by streak first, then by totalTime
+      users.sort((a, b) => b.streak - a.streak || b.totalTime - a.totalTime);
+      if (users.length > 0) {
+        const topUser = users[0];
+        alert(`The first in the ranking has a streak of ${topUser.streak} days and total hours ${parseFloat(topUser.totalTime).toFixed(2)}.`);
+      } else {
+        alert('No ranking data available.');
+      }
+    }
+    endChallengeButton.addEventListener('click', endChallenge);
+
+    // Listen for auth state changes
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        authLink.style.display = 'none';
+        await trackLogin(user);
+      } else {
+        authLink.style.display = 'block';
+        userStats.style.display = 'none';
+      }
+    });
+
+    window.addEventListener('beforeunload', async () => {
+      if (sessionStartTime) {
+        const sessionTime = Date.now() - sessionStartTime; // in ms
+        const hours = sessionTime / (1000 * 60 * 60);
+        const user = auth.currentUser;
+        if (user) {
+          const userRef = doc(db, 'users', user.uid);
+          await updateDoc(userRef, { totalTime: increment(hours) });
+        }
+      }
+    });
+
+    const surahSelect = document.getElementById('surahSelect');
+    const ayahSearch = document.getElementById('ayahSearch');
+    const searchButton = document.getElementById('searchAyah');
+    const playFullSurahButton = document.getElementById('playFullSurah');
+    const translateButton = document.getElementById('translateSurah');
+    const scrollToTranslationButton = document.getElementById('scrollToTranslation');
+    const ayahsContainer = document.getElementById('ayahsContainer');
+    const surahContent = document.getElementById('surahContent');
+    const translationContent = document.getElementById('translationContent');
+    const prayerTimesContainer = document.getElementById('prayerTimes');
+    const searchBar = document.getElementById('searchBar');
+    const suggestionList = document.getElementById('suggestionList');
+
+    const apiBaseUrl = 'https://api.alquran.cloud/v1';
+    let surahsData = [];
+
+    async function fetchPrayerTimes(lat, lon) {
+      try {
+        const response = await fetch(`https://api.aladhan.com/v1/timings?latitude=${lat}&longitude=${lon}&method=2`);
+        if (!response.ok) throw new Error('Failed to fetch prayer times');
+        const { data } = await response.json();
+        prayerTimesContainer.innerHTML = Object.entries(data.timings)
+          .map(([prayer, time]) => `<li>${prayer}: ${time}</li>`)
+          .join('');
+      } catch (error) {
+        console.error('Error fetching prayer times:', error);
+        prayerTimesContainer.innerHTML = '<li>Failed to fetch prayer times. Please try again later.</li>';
+      }
+    }
+
+    function getLocationAndFetchPrayerTimes() {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          ({ coords: { latitude, longitude } }) => {
+            fetchPrayerTimes(latitude, longitude);
+          },
+          (error) => {
+            console.error('Location error:', error);
+            prayerTimesContainer.innerHTML = '<li>Unable to fetch location. Please enable location access.</li>';
+          }
+        );
+      } else {
+        prayerTimesContainer.innerHTML = '<li>Geolocation is not supported by your browser.</li>';
+      }
+    }
+
+    async function fetchSurahs() {
+      try {
+        const response = await fetch(`${apiBaseUrl}/surah`);
+        if (!response.ok) throw new Error('Failed to fetch Surahs');
+        const { data } = await response.json();
+        surahsData = data;
+        surahSelect.innerHTML = data
+          .map(({ number, englishName }) => `<option value="${number}">${number}. ${englishName}</option>`)
+          .join('');
+      } catch (error) {
+        console.error('Error fetching Surahs:', error);
+        surahSelect.innerHTML = '<option>Failed to load Surahs</option>';
+      }
+    }
+
+    function populateSuggestionList(surahs) {
+      if (surahs.length > 0) {
+        suggestionList.innerHTML = surahs
+          .map(surah => `<li class="suggestion-item" data-surah-id="${surah.number}">${surah.number}. ${surah.englishName} (${surah.name})</li>`)
+          .join('');
+        suggestionList.style.display = 'block';
+        document.querySelectorAll('.suggestion-item').forEach(item => {
+          item.addEventListener('click', () => {
+            searchBar.value = item.textContent;
+            surahSelect.value = item.getAttribute('data-surah-id');
+            suggestionList.style.display = 'none';
+          });
+        });
+      } else {
+        suggestionList.style.display = 'none';
+      }
+    }
+
+    async function fetchAyahsOrSurah(surahId, ayahNumber = null) {
+      try {
+        ayahsContainer.innerHTML = '<p>Loading...</p>';
+        const endpoint = ayahNumber
+          ? `${apiBaseUrl}/ayah/${surahId}:${ayahNumber}/ar.alafasy`
+          : `${apiBaseUrl}/surah/${surahId}/ar.alafasy`;
+        const response = await fetch(endpoint);
+        if (!response.ok) throw new Error('Failed to fetch data');
+        const { data } = await response.json();
+        if (ayahNumber) {
+          displaySingleAyah(data);
+        } else {
+          displaySurah(data);
+        }
+      } catch (error) {
+        console.error('Error fetching Ayahs or Surah:', error);
+        ayahsContainer.innerHTML = '<p>Failed to load data. Please try again later.</p>';
+      }
+    }
+
+    function displaySingleAyah(ayah) {
+      surahContent.querySelector('h2').textContent = `Surah ${ayah.surah.englishName}`;
+      ayahsContainer.innerHTML = `
+        <div class="ayah">
+          <p><strong>${ayah.numberInSurah}:</strong> ${ayah.text}</p>
+          <audio controls>
+            <source src="${ayah.audio}" type="audio/mpeg">
+            Your browser does not support the audio element.
+          </audio>
+        </div>
+      `;
+    }
+
+    function displaySurah(surah) {
+      surahContent.querySelector('h2').textContent = `Surah ${surah.englishName}`;
+      ayahsContainer.innerHTML = surah.ayahs
+        .map(ayah => `
+          <div class="ayah">
+            <p><strong>${ayah.numberInSurah}:</strong> ${ayah.text}</p>
+            <audio controls>
+              <source src="${ayah.audio}" type="audio/mpeg">
+              Your browser does not support the audio element.
+            </audio>
+          </div>
+        `)
+        .join('');
+    }
+
+    async function fetchTranslation(surahId, ayahNumber = null) {
+      try {
+        translationContent.innerHTML = '<p>Loading translation...</p>';
+        const endpoint = ayahNumber
+          ? `${apiBaseUrl}/ayah/${surahId}:${ayahNumber}/en.sahih`
+          : `${apiBaseUrl}/surah/${surahId}/en.sahih`;
+        const response = await fetch(endpoint);
+        if (!response.ok) throw new Error('Failed to fetch translation');
+        const { data } = await response.json();
+        translationContent.innerHTML = ayahNumber
+          ? `<div class="translation"><strong>${data.numberInSurah}:</strong> ${data.text}</div>`
+          : data.ayahs.map(ayah => `<div class="translation"><strong>Ayah ${ayah.numberInSurah}:</strong> ${ayah.text}</div>`).join('');
+      } catch (error) {
+        console.error('Error fetching translation:', error);
+        translationContent.innerHTML = '<p>Failed to load translation.</p>';
+      }
+    }
+
+    async function playFullSurah(surahId) {
+      try {
+        const response = await fetch(`${apiBaseUrl}/surah/${surahId}/ar.alafasy`);
+        if (!response.ok) throw new Error('Failed to fetch Surah data');
+        const { data } = await response.json();
+        const audioPlayers = data.ayahs.map(ayah => new Audio(ayah.audio));
+        let currentIndex = 0;
+        const playNext = () => {
+          if (currentIndex < audioPlayers.length) {
+            audioPlayers[currentIndex].play();
+            audioPlayers[currentIndex].onended = () => {
+              currentIndex++;
+              playNext();
+            };
+          }
+        };
+        playNext();
+      } catch (error) {
+        console.error('Error playing Surah:', error);
+      }
+    }
+
+    // Event Listeners
+    searchBar.addEventListener('input', (e) => {
+      const searchQuery = e.target.value.toLowerCase();
+      const filteredSuggestions = surahsData.filter(surah =>
+        surah.englishName.toLowerCase().includes(searchQuery) ||
+        surah.name.includes(searchQuery)
+      );
+      populateSuggestionList(filteredSuggestions);
+    });
+
+    searchButton.addEventListener('click', () => {
+      const surahId = surahSelect.value;
+      const ayahNumber = ayahSearch.value;
+      if (!surahId) {
+        ayahsContainer.innerHTML = '<p>Please select a Surah.</p>';
+        return;
+      }
+      fetchAyahsOrSurah(surahId, ayahNumber || null);
+      fetchTranslation(surahId, ayahNumber || null);
+    });
+
+    playFullSurahButton.addEventListener('click', () => {
+      const surahId = surahSelect.value;
+      if (!surahId) {
+        ayahsContainer.innerHTML = '<p>Please select a Surah to play its recitation.</p>';
+        return;
+      }
+      playFullSurah(surahId);
+    });
+
+    translateButton.addEventListener('click', () => {
+      const surahId = surahSelect.value;
+      if (!surahId) {
+        translationContent.innerHTML = '<p>Please select a Surah to view its translation.</p>';
+        return;
+      }
+      fetchTranslation(surahId);
+    });
+
+    scrollToTranslationButton.addEventListener('click', () => {
+      document.getElementById('translationContainer').scrollIntoView({ behavior: 'smooth' });
+    });
+
+   
+    fetchSurahs();
+    getLocationAndFetchPrayerTimes();
+
+    // Google Translate
+    window.googleTranslateElementInit = function() {
+      new google.translate.TranslateElement({
+        pageLanguage: 'en',
+        includedLanguages: 'en,ar',
+        layout: google.translate.TranslateElement.InlineLayout.SIMPLE
+      }, 'google_translate_element');
+    };
+  </script>
+  <script type="text/javascript" src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>

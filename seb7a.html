@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Seb7a</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: #fdf6e3;
+      padding: 20px;
+    }
+    .seb7a-container {
+      width: 200px;
+      height: 280px;
+      border-radius: 50% 50% 40% 40%;
+      position: relative;
+      margin: auto;
+      padding-top: 30px;
+      box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.3);
+    }
+    .theme-default {
+      background: #d4af37;
+      border: 5px solid #b8860b;
+    }
+    .theme-metallic {
+      background: #ccc;
+      border: 5px solid #999;
+    }
+    .theme-wood {
+      background: #8b4513;
+      border: 5px solid #5d3311;
+    }
+    .theme-neon {
+      background: #39ff94;
+      border: 5px solid #00ff00;
+    }
+    #counter-display {
+      font-size: 40px;
+      font-weight: bold;
+      background: black;
+      color: white;
+      width: 100px;
+      padding: 10px;
+      border-radius: 8px;
+      position: absolute;
+      top: 50px;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+    }
+    .count-btn {
+      width: 70px;
+      height: 70px;
+      background: radial-gradient(circle, #b8860b, #8b6508);
+      border-radius: 50%;
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 24px;
+      color: white;
+      border: 3px solid #6b4f1a;
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+    .count-btn:active {
+      transform: translateX(-50%) scale(0.9);
+    }
+    .reset-btn {
+      width: 50px;
+      height: 50px;
+      background: red;
+      border-radius: 50%;
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      font-size: 14px;
+      color: white;
+      border: 2px solid #6b4f1a;
+      cursor: pointer;
+    }
+    .theme-switcher {
+      margin-top: 20px;
+    }
+    select {
+      font-size: 16px;
+      padding: 5px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Counter</h1>
+  <div class="seb7a-container theme-default" id="seb7a">
+    <div id="counter-display">0</div>
+    <button class="count-btn" onclick="increase()">+</button>
+    <button class="reset-btn" onclick="reset()">↻</button>
+  </div>
+  <div class="theme-switcher">
+    <label>Choose Theme:</label>
+    <select id="theme-selector" onchange="changeTheme()">
+      <option value="theme-default">Default</option>
+      <option value="theme-metallic">Metallic</option>
+      <option value="theme-wood">Wood</option>
+      <option value="theme-neon">Neon</option>
+    </select>
+  </div>
+  <audio id="click-sound" src="click.mp3"></audio>
+  <script>
+    let count = 0;
+    function increase() {
+      count++;
+      document.getElementById("counter-display").textContent = count;
+      document.getElementById("click-sound").play();
+    }
+    function reset() {
+      count = 0;
+      document.getElementById("counter-display").textContent = count;
+    }
+    function changeTheme() {
+      const theme = document.getElementById("theme-selector").value;
+      const container = document.getElementById("seb7a");
+      container.className = "seb7a-container " + theme;
+    }
+  </script>
+</body>
+</html>
